@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="back">#EFF1F6</color>
+    <style name="Theme.Commakin" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/back</item>
+    </style>
+    <style name="Theme.Commakin.Sheet">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:backgroundDimAmount">0.45</item>
+        <item name="android:windowIsFloating">false</item>
+    </style>
+</resources>

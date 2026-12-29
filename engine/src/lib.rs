@@ -4,7 +4,7 @@ mod rules;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
-use harper_core::linting::{LintGroup, Linter, Suggestion};
+use harper_core::linting::{LintGroup, LintKind, Linter, Suggestion};
 use harper_core::parsers::PlainEnglish;
 use harper_core::spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary};
 use harper_core::{Dialect, DictWordMetadata, Document, TokenKind, TokenStringExt, remove_overlaps};
@@ -61,7 +61,14 @@ pub fn check(text: &str, dialect: i32, words: &str) -> Value {
     let checker = slot.as_mut().unwrap();
     let doc = Document::new(text, &PlainEnglish, checker.dict.as_ref());
     let mut lints = checker.rules.lint(&doc);
-    let own = rules::lint(text);
+    let mut own = rules::lint(text);
+    // One fix has to cover both problems when a flagged word also needs a capital.
+    for o in &mut own {
+        let capital = lints.iter().any(|l| l.lint_kind == LintKind::Capitalization && l.span.start == o.span.start);
+        if let (true, Some(Suggestion::ReplaceWith(c))) = (capital, o.suggestions.first_mut()) {
+            c[0] = c[0].to_ascii_uppercase();
+        }
+    }
     lints.retain(|l| !own.iter().any(|o| o.span.overlaps_with(l.span)));
     lints.extend(own);
     remove_overlaps(&mut lints);
