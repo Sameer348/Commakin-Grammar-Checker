@@ -1,4 +1,6 @@
 //! Thin bridge between the Harper grammar engine and the Android app. Nothing here touches the network or disk.
+mod rules;
+
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
@@ -26,6 +28,7 @@ fn build(dialect: i32, words: &str) -> Checker {
     own.extend_words(
         words
             .lines()
+            .chain(rules::LOCAL_WORDS.split_whitespace())
             .filter(|w| !w.is_empty())
             .map(|w| (w.chars().collect::<Vec<char>>(), DictWordMetadata::default())),
     );
@@ -58,6 +61,9 @@ pub fn check(text: &str, dialect: i32, words: &str) -> Value {
     let checker = slot.as_mut().unwrap();
     let doc = Document::new(text, &PlainEnglish, checker.dict.as_ref());
     let mut lints = checker.rules.lint(&doc);
+    let own = rules::lint(text);
+    lints.retain(|l| !own.iter().any(|o| o.span.overlaps_with(l.span)));
+    lints.extend(own);
     remove_overlaps(&mut lints);
 
     let source = doc.get_source();

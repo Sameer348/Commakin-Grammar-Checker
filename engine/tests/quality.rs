@@ -94,3 +94,32 @@ fn other_languages_are_left_alone() {
     assert_eq!(mixed["issues"].as_array().unwrap().len(), 1, "{mixed}");
     assert_eq!(check("teh cat sat on teh mat", 0, "")["english"], true);
 }
+
+#[test]
+fn own_rules() {
+    for (bad, good) in [
+        ("Your the best.", "You're the best."), ("I read you're email.", "I read your email."),
+        ("There going to the park.", "They're going to the park."), ("Lets meet at noon.", "Let's meet at noon."),
+        ("I look forward to meet you.", "I look forward to meeting you."), ("She is senior than me.", "She is senior to me."),
+        ("We discussed about the plan.", "We discussed the plan."), ("Please return back the book.", "Please return the book."),
+        ("He explained me the rule.", "He explained to me the rule."), ("He suggested me to go.", "He suggested that I go."),
+        ("One of my friend called.", "One of my friends called."), ("She is married with a doctor.", "She is married to a doctor."),
+        ("I did a mistake.", "I made a mistake."), ("I have lived here since 5 years.", "I have lived here for 5 years."),
+        ("Yesterday I go to the market.", "Yesterday I went to the market."), ("teh cat sat on teh mat.", "The cat sat on the mat."),
+        ("My writting is better.", "My writing is better."),
+    ] {
+        assert_eq!(fixed(bad), good);
+    }
+}
+
+#[test]
+fn own_rules_do_not_overreach() {
+    for s in [
+        "Your car is outside.", "You're right about that.", "He lets go of the rope.", "I have been here since 2020.",
+        "That happened five years ago.", "We look forward to the meeting.", "She is taller than me.",
+        "Yesterday I went to the market.", "One of my friends called.", "He is married with two children.",
+    ] {
+        assert_eq!(fixed(s), s);
+    }
+    assert_eq!(fixed("Thanks yaar, see you soon."), "Thanks yaar, see you soon.");
+}
