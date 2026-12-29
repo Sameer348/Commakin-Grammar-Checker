@@ -83,3 +83,14 @@ fn repeat_checks_are_quick() {
     check(&"She said that the results was good and we should of waited. ".repeat(20), 0, "");
     println!("1200 chars took {:?} (unoptimised unless --release)", t.elapsed());
 }
+
+#[test]
+fn other_languages_are_left_alone() {
+    let r = check("kal main ghar ja raha hoon tum kab aoge", 0, "");
+    assert_eq!(r["english"], false, "{r}");
+    assert_eq!(r["issues"].as_array().unwrap().len(), 0, "{r}");
+    let mixed = check("This is an test. Acha phir milte hain kal subah.", 0, "");
+    assert_eq!(mixed["english"], true);
+    assert_eq!(mixed["issues"].as_array().unwrap().len(), 1, "{mixed}");
+    assert_eq!(check("teh cat sat on teh mat", 0, "")["english"], true);
+}

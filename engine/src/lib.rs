@@ -2,11 +2,10 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex};
 
-use harper_core::language_detection::is_doc_likely_english;
 use harper_core::linting::{LintGroup, Linter, Suggestion};
 use harper_core::parsers::PlainEnglish;
 use harper_core::spell::{Dictionary, FstDictionary, MergedDictionary, MutableDictionary};
-use harper_core::{Dialect, DictWordMetadata, Document, remove_overlaps};
+use harper_core::{Dialect, DictWordMetadata, Document, TokenKind, TokenStringExt, remove_overlaps};
 use jni::JNIEnv;
 use jni::objects::{JClass, JString};
 use jni::sys::{jint, jstring};
@@ -62,6 +61,23 @@ pub fn check(text: &str, dialect: i32, words: &str) -> Value {
     remove_overlaps(&mut lints);
 
     let source = doc.get_source();
+    // People mix languages in chats. A sentence where most words are unknown is left alone instead of
+    // being underlined from end to end.
+    let (mut foreign, mut sentences) = (Vec::new(), 0);
+    for sentence in doc.iter_sentences() {
+        let words: Vec<_> = sentence.iter().filter(|t| matches!(t.kind, TokenKind::Word(_))).collect();
+        if words.is_empty() {
+            continue;
+        }
+        sentences += 1;
+        let known = words.iter().filter(|t| checker.dict.contains_word(t.get_ch(source))).count();
+        if known * 2 < words.len() {
+            foreign.push(sentence[0].span.start..sentence[sentence.len() - 1].span.end);
+        }
+    }
+    let english = sentences == 0 || foreign.len() < sentences;
+    lints.retain(|l| !foreign.iter().any(|f| f.contains(&l.span.start)));
+
     let mut units = Vec::with_capacity(source.len() + 1);
     let mut at = 0;
     for c in source {
@@ -92,7 +108,7 @@ pub fn check(text: &str, dialect: i32, words: &str) -> Value {
             })
         })
         .collect();
-    json!({ "english": is_doc_likely_english(&doc, checker.dict.as_ref()), "issues": issues })
+    json!({ "english": english, "issues": issues })
 }
 
 pub fn synonyms(word: &str) -> Vec<&'static str> {
