@@ -23,8 +23,8 @@ import androidx.compose.ui.unit.dp
 
 /** Opens from the text selection menu and from Share, so it works even without the bubble. */
 class CheckActivity : ComponentActivity() {
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         Store.init(this)
         val picked = intent.action == Intent.ACTION_PROCESS_TEXT

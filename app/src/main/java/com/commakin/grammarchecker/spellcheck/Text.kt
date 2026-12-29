@@ -68,8 +68,8 @@ fun matchCase(like: String, word: String) = when {
 private val WORD = Regex("[\\p{L}\\p{N}]+(?:['’-][\\p{L}\\p{N}]+)*")
 private val SENTENCE_END = Regex("[.!?]+(?=\\s|$)|\\n+")
 
-fun words(text: String) = WORD.findAll(text).map { it.value }.toList()
-fun sentences(text: String) = text.split(SENTENCE_END).map { it.trim() }.filter { s -> s.any { it.isLetterOrDigit() } }
+fun splitWords(text: String) = WORD.findAll(text).map { it.value }.toList()
+fun splitSentences(text: String) = text.split(SENTENCE_END).map { it.trim() }.filter { s -> s.any { it.isLetterOrDigit() } }
 
 fun syllables(word: String): Int {
     val w = word.lowercase()
@@ -78,14 +78,14 @@ fun syllables(word: String): Int {
 }
 
 class Reading(text: String) {
-    private val all = words(text)
-    private val parts = sentences(text)
+    private val all = splitWords(text)
+    private val parts = splitSentences(text)
     val words = all.size
     val sentences = parts.size
     val characters = text.length
     /** Average silent reading speed of an adult, 238 words a minute. */
     val seconds = Math.round(words * 60f / 238)
-    val longest = parts.maxByOrNull { words(it).size }?.let { it to words(it).size }
+    val longest = parts.maxByOrNull { splitWords(it).size }?.let { it to splitWords(it).size }
     /** Flesch reading ease, 0 (hard) to 100 (easy). */
     val ease = if (words == 0 || sentences == 0) 0 else
         (206.835 - 1.015 * words / sentences - 84.6 * all.sumOf(::syllables) / words).toInt().coerceIn(0, 100)
@@ -104,7 +104,7 @@ private val TONES = listOf(
 
 /** Strongest tones first. Empty when nothing stands out, which is more honest than guessing. */
 fun tones(text: String): List<String> {
-    val words = words(text).map { it.lowercase() }
+    val words = splitWords(text).map { it.lowercase() }
     val shouting = text.count { it == '!' } >= 3
     return TONES.map { (name, set) -> name to words.count { it in set } + if (shouting && name == "Urgent") 1 else 0 }
         .filter { it.second > 0 }.sortedByDescending { it.second }.take(2).map { it.first }
