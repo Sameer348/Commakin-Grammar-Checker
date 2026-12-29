@@ -168,5 +168,5 @@ fun LinkRow(icon: Int, title: String, detail: String? = null, onClick: () -> Uni
 @Composable
 fun Choice(text: String, on: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
     modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(16.dp)).background(if (on) C.ink else C.raised)
-        .selectable(on, role = Role.Tab, onClick = onClick).padding(horizontal = 16.dp), Alignment.Center,
-) { Text(text, color = if (on) C.onInk else C.ink, fontWeight = Semi) }
+        .selectable(on, role = Role.Tab, onClick = onClick).padding(horizontal = 12.dp), Alignment.Center,
+) { Text(text, maxLines = 1, color = if (on) C.onInk else C.ink, fontWeight = Semi) }

@@ -64,7 +64,10 @@ class BubbleService : AccessibilityService() {
     override fun onServiceConnected() {
         Store.init(this)
         wm = getSystemService(WindowManager::class.java)
+        soon() // The person may already be in a text box when the service starts.
     }
+
+    private fun soon(ms: Long = 450) { job?.cancel(); job = scope.launch { delay(ms); refresh() } }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         // The system switch alone is not consent: the person must also have agreed inside the app.
@@ -73,8 +76,7 @@ class BubbleService : AccessibilityService() {
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName != panelApp && event.packageName != packageName) closePanel()
             return
         }
-        job?.cancel()
-        job = scope.launch { delay(450); refresh() }
+        soon()
     }
 
     private fun readable(): AccessibilityNodeInfo? {
@@ -87,6 +89,7 @@ class BubbleService : AccessibilityService() {
     private fun AccessibilityNodeInfo.words() = if (isShowingHintText) "" else text?.toString().orEmpty()
 
     private suspend fun refresh() {
+        if (!Store.agreed || !Store.bubble) return hideBubble()
         val node = readable()
         val text = node?.words().orEmpty()
         if (node == null || text.length !in 3..MAX_LENGTH || text.none { it.isLetter() }) return hideBubble()
@@ -150,7 +153,7 @@ class BubbleService : AccessibilityService() {
     private fun closePanel() {
         panel?.let(wm::removeView); owner?.destroy()
         panel = null; owner = null; panelApp = null
-        job?.cancel(); job = scope.launch { delay(300); refresh() }
+        soon(300)
     }
 
     private fun hideAll() {

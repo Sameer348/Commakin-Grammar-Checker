@@ -123,3 +123,39 @@ fn own_rules_do_not_overreach() {
     }
     assert_eq!(fixed("Thanks yaar, see you soon."), "Thanks yaar, see you soon.");
 }
+
+/// The first suggestion is what "Fix all" uses, so it has to be the right one nearly every time.
+#[test]
+fn first_spelling_suggestion_is_right() {
+    let pairs = [
+        ("comming", "coming"), ("recieve", "receive"), ("beleive", "believe"), ("definately", "definitely"), ("seperate", "separate"),
+        ("occured", "occurred"), ("untill", "until"), ("tommorow", "tomorrow"), ("tomorow", "tomorrow"), ("begining", "beginning"),
+        ("goverment", "government"), ("enviroment", "environment"), ("neccessary", "necessary"), ("adress", "address"), ("busines", "business"),
+        ("calender", "calendar"), ("collegue", "colleague"), ("commitee", "committee"), ("diffrent", "different"), ("embarass", "embarrass"),
+        ("experiance", "experience"), ("familar", "familiar"), ("finaly", "finally"), ("foriegn", "foreign"), ("freind", "friend"),
+        ("gaurd", "guard"), ("happend", "happened"), ("immediatly", "immediately"), ("independant", "independent"), ("intresting", "interesting"),
+        ("knowlege", "knowledge"), ("libary", "library"), ("maintainance", "maintenance"), ("noticable", "noticeable"), ("oppurtunity", "opportunity"),
+        ("payed", "paid"), ("posible", "possible"), ("prefered", "preferred"), ("probaly", "probably"), ("realy", "really"),
+        ("refered", "referred"), ("remeber", "remember"), ("responce", "response"), ("sucess", "success"), ("suprise", "surprise"),
+        ("thier", "their"), ("truely", "truly"), ("usefull", "useful"), ("wich", "which"), ("wierd", "weird"), ("writting", "writing"),
+        ("yesturday", "yesterday"), ("beautifull", "beautiful"), ("becuase", "because"), ("brocken", "broken"), ("carefull", "careful"),
+        ("convinient", "convenient"), ("exellent", "excellent"), ("greatful", "grateful"), ("studing", "studying"),
+    ];
+    let mut wrong = vec![];
+    for (typed, right) in pairs {
+        let r = check(&format!("They said {typed} again to everyone in the room today."), 0, "");
+        let hit = r["issues"].as_array().unwrap().iter().find(|i| i["start"] == 10).cloned();
+        let first = hit.as_ref().and_then(|i| i["fixes"][0].as_str()).unwrap_or("-").to_owned();
+        if first != right { wrong.push(format!("{typed}: {first}, wanted {right} {}", hit.map(|i| i["fixes"].to_string()).unwrap_or_default())); }
+    }
+    println!("{} of {} right. Wrong: {wrong:#?}", pairs.len() - wrong.len(), pairs.len());
+    assert!(wrong.len() * 10 <= pairs.len());
+}
+
+#[test]
+fn crude_words_are_never_offered() {
+    for s in ["I am comming home.", "This is shitt.", "He is sexi and I am hornny.", "What the fuk."] {
+        let all = check(s, 0, "").to_string();
+        for w in ["cumming", "\"shit\"", "\"sexy\"", "horny", "fuck"] { assert!(!all.contains(w), "{all}"); }
+    }
+}

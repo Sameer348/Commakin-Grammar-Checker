@@ -153,7 +153,7 @@ fun Home(go: (String) -> Unit) {
                     Row(Modifier.animateItem().fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(C.card).clickable(role = Role.Button) { go("edit:${d.id}") }.padding(start = 18.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(d.title, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = Semi)
-                            Note("${DateUtils.getRelativeTimeSpanString(d.edited)}, ${splitWords(d.text).size} words")
+                            Note("${if (System.currentTimeMillis() - d.edited < 60_000) "Just now" else DateUtils.getRelativeTimeSpanString(d.edited)}, ${splitWords(d.text).size} words")
                         }
                         IconButton(R.drawable.ic_trash, "Delete ${d.title}") {
                             Store.remove(d)

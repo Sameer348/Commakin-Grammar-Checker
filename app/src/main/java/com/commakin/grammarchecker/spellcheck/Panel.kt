@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -55,14 +57,15 @@ fun IssueCard(text: String, issue: Issue, onFix: (String) -> Unit, onDismiss: ()
         Text(kindName(issue.kind), color = tint, style = T.small, fontWeight = Heavy)
     }
     Spacer(Modifier.height(8.dp))
-    val from = (issue.start - 28).coerceAtLeast(0)
-    val to = (issue.end + 28).coerceAtMost(text.length)
+    // Stay on the mistake's own line; a blank line in the middle of the excerpt would push the fixes down.
+    val from = maxOf(issue.start - 28, text.lastIndexOf('\n', issue.start - 1) + 1, 0)
+    val to = minOf(issue.end + 28, text.indexOf('\n', issue.end).let { if (it < 0) text.length else it })
     Text(buildAnnotatedString {
-        if (from > 0) append("…")
+        if (from > 0 && text[from - 1] != '\n') append("…")
         append(text.substring(from, issue.start))
         withStyle(SpanStyle(tint, fontWeight = Heavy, textDecoration = if (issue.fixes.isEmpty()) null else TextDecoration.LineThrough)) { append(text.substring(issue.start, issue.end)) }
         append(text.substring(issue.end, to))
-        if (to < text.length) append("…")
+        if (to < text.length && text[to] != '\n') append("…")
     }, maxLines = 3, overflow = TextOverflow.Ellipsis)
     Spacer(Modifier.height(6.dp))
     Note(issue.message.replace("`", "“", ignoreCase = false).let(::balanceQuotes))
@@ -119,17 +122,14 @@ fun CheckPanel(start: String, note: String?, doneLabel: String, onChange: (Strin
     }
 
     val now = result?.takeIf { it.text == text }
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(C.card).padding(20.dp, 16.dp, 20.dp, 20.dp)) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).padding(20.dp, 16.dp, 20.dp, 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Mascot(if (now?.issues?.isEmpty() == true) R.drawable.comma_happy else R.drawable.comma_look, 44.dp)
             Heading(headline(now, failed), Modifier.weight(1f).padding(start = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
             IconButton(R.drawable.ic_close, "Close", onClick = onClose)
         }
         if (note != null) Note(note, Modifier.padding(top = 4.dp))
-        Row(Modifier.padding(vertical = 14.dp), Arrangement.spacedBy(8.dp)) {
-            Choice("Fix", !rewriting, Modifier.weight(1f)) { rewriting = false }
-            Choice("Reword", rewriting, Modifier.weight(1f)) { rewriting = true }
-        }
+        Tabs(listOf("Fix", "Reword"), if (rewriting) "Reword" else "Fix", Modifier.padding(vertical = 14.dp)) { rewriting = it == "Reword" }
         problem?.let { Text(it, Modifier.padding(bottom = 10.dp), C.red, style = T.small) }
         Column(Modifier.heightIn(max = 330.dp).verticalScroll(rememberScrollState())) {
             if (rewriting) RewriteList(text, now?.issues.orEmpty()) { use(it, emptyList()); rewriting = false }
@@ -158,6 +158,13 @@ private fun headline(r: Result?, failed: Boolean) = when {
     r.issues.isEmpty() -> "Looks good"
     r.issues.size == 1 -> "1 thing to look at"
     else -> "${r.issues.size} things to look at"
+}
+
+/** Even tabs normally; with very large text they scroll instead of breaking words in half. */
+@Composable
+fun Tabs(names: List<String>, on: String, modifier: Modifier = Modifier, pick: (String) -> Unit) = Box(modifier) {
+    if (LocalDensity.current.fontScale > 1.2f && names.size > 2) Scroller { names.forEach { Choice(it, it == on) { pick(it) } } }
+    else Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) { names.forEach { Choice(it, it == on, Modifier.weight(1f)) { pick(it) } } }
 }
 
 @Composable

@@ -7,10 +7,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,11 +35,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
@@ -46,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import kotlinx.coroutines.delay
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Editor(id: Long, back: () -> Unit) {
     val context = LocalContext.current
@@ -56,13 +61,16 @@ fun Editor(id: Long, back: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var picked by remember { mutableStateOf<Issue?>(null) }
-    var sheet by rememberSaveable { mutableStateOf("fix") }
+    var sheet by rememberSaveable { mutableStateOf("Fix") }
     var synonyms by remember { mutableStateOf<Pair<IntRange, List<String>>?>(null) }
     var rules by remember { mutableIntStateOf(0) }
     val undo = remember { mutableStateListOf<String>() }
     val text = value.text
+    val focus = remember { FocusRequester() }
     val latest by rememberUpdatedState(text)
 
+    // A blank page is for writing, so the keyboard is ready at once.
+    LaunchedEffect(id) { if (value.text.isEmpty()) focus.requestFocus() }
     LaunchedEffect(text, rules) {
         if (result != null) delay(250)
         val r = Checker.check(text)
@@ -99,10 +107,10 @@ fun Editor(id: Long, back: () -> Unit) {
                 val typed = next.text != value.text
                 value = next
                 if (typed) synonyms = null
-                else now?.issues?.find { next.selection.start in it.start..it.end }?.let { picked = it; sheet = "fix" }
+                else now?.issues?.find { next.selection.start in it.start..it.end }?.let { picked = it; sheet = "Fix" }
             },
             Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp, 8.dp, 22.dp, 24.dp)
-                .semantics { contentDescription = "Your text" }
+                .focusRequester(focus)
                 .drawBehind {
                     val l = layout ?: return@drawBehind
                     if (l.layoutInput.text.text != text) return@drawBehind
@@ -125,28 +133,21 @@ fun Editor(id: Long, back: () -> Unit) {
         if (text.isNotBlank()) Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(palette.card).padding(18.dp, 14.dp),
         ) {
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                Choice("Fix", sheet == "fix", Modifier.weight(1f)) { sheet = "fix" }
-                Choice("Reword", sheet == "reword", Modifier.weight(1f)) { sheet = "reword" }
-                Choice("Words", sheet == "words", Modifier.weight(1f)) { sheet = "words" }
-                Choice("Facts", sheet == "facts", Modifier.weight(1f)) { sheet = "facts" }
-            }
-            Column(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(max = 270.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+            Tabs(listOf("Fix", "Reword", "Words", "Facts"), sheet) { sheet = it }
+            Column(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(max = if (WindowInsets.isImeVisible) 150.dp else 250.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 when (sheet) {
-                    "fix" -> {
+                    "Fix" -> {
                         val issue = picked?.takeIf { now != null && it in now.issues }
                         if (now != null && issue != null) {
                             IssueCard(text, issue, { set(applyFix(text, issue, it), listOf(issue), issue.start + it.length) },
                                 { dropIssue { Store.dismissed += issue.key(text) } }, { dropIssue { Store.words += text.substring(issue.start, issue.end) } })
-                            val sure = now.issues.sure()
-                            if (sure.size > 1) BigButton("Fix all ${sure.size}", Modifier.fillMaxWidth()) { set(fixAll(text, sure), sure) }
                         } else if (now != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Mascot(R.drawable.comma_happy, 48.dp)
                             Note(if (now.english) "No mistakes found. Try Reword for a different tone." else "Commakin checks English. Other languages are left exactly as you wrote them.")
                         }
                     }
-                    "reword" -> RewriteList(text, now?.issues.orEmpty()) { set(it); sheet = "fix" }
-                    "words" -> {
+                    "Reword" -> RewriteList(text, now?.issues.orEmpty()) { set(it); sheet = "Fix" }
+                    "Words" -> {
                         val at = wordAt(text, value.selection.start)
                         LaunchedEffect(at, text) { synonyms = at?.let { it to Checker.synonyms(text.substring(it)) } }
                         val s = synonyms?.takeIf { it.first == at }
@@ -160,6 +161,8 @@ fun Editor(id: Long, back: () -> Unit) {
                     else -> Facts(remember(text) { Reading(text) }, remember(text) { tones(text) })
                 }
             }
+            val sure = now?.issues?.sure().orEmpty()
+            if (sheet == "Fix" && sure.size > 1) BigButton("Fix all ${sure.size}", Modifier.fillMaxWidth().padding(top = 8.dp)) { set(fixAll(text, sure), sure) }
         }
     }
 }

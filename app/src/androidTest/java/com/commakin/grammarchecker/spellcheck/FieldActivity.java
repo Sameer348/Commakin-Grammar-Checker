@@ -30,6 +30,7 @@ public class FieldActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR); getWindow().setStatusBarColor(Color.WHITE);
         LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setFitsSystemWindows(true); root.setBackgroundColor(Color.WHITE);
         float d = getResources().getDisplayMetrics().density;
         TextView title = new TextView(this); title.setText("Ayesha"); title.setTextSize(22); title.setTextColor(0xFF17203A); title.setPadding((int) (20 * d), (int) (14 * d), 0, (int) (14 * d)); root.addView(title);

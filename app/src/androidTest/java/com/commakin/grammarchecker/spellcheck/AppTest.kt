@@ -52,17 +52,23 @@ class AppTest {
         }
     }
     @After fun clean() {
-        ui.executeShellCommand("settings delete secure enabled_accessibility_services")
+        ui.executeShellCommand("settings delete secure enabled_accessibility_services"); waitForService(false)
         ui.executeShellCommand("cmd uimode night no"); ui.executeShellCommand("settings put system font_scale 1.0")
         ui.pressHome()
     }
 
     private fun shot(name: String) { Thread.sleep(500); ui.executeShellCommand("screencap -p /data/local/tmp/shots/$name.png") }
-    private fun see(s: BySelector, ms: Long = 12_000): UiObject2 { val o = ui.wait(Until.findObject(s), ms); if (o == null) shot("missing-${System.currentTimeMillis()}"); assertNotNull("Not on screen: $s", o); return o }
+    private fun see(s: BySelector, ms: Long = 12_000): UiObject2 { val o = ui.wait(Until.findObject(s), ms); if (o == null) { val n = System.currentTimeMillis(); shot("missing-$n"); android.util.Log.v("Commakin", ui.executeShellCommand("dumpsys accessibility").take(3500)) }; assertNotNull("Not on screen: $s", o); return o }
     private fun tap(text: String) = see(By.text(text)).click()
     private fun open() = app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     private fun field(extra: String = "") { ui.executeShellCommand("am start -W -S -n $id.test/$id.FieldActivity $extra") }
-    private fun serviceOn() { ui.executeShellCommand("settings put secure enabled_accessibility_services $id/$id.BubbleService"); ui.executeShellCommand("settings put secure accessibility_enabled 1"); Thread.sleep(1500) }
+    private fun serviceOn() { ui.executeShellCommand("settings put secure enabled_accessibility_services $id/$id.BubbleService"); ui.executeShellCommand("settings put secure accessibility_enabled 1"); waitForService(true) }
+    private fun waitForService(on: Boolean) {
+        val am = app.getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        repeat(60) { if (am.getEnabledAccessibilityServiceList(-1).any { s -> id in s.id } == on) return Thread.sleep(700); Thread.sleep(250) }
+        error("Service on=$on never happened")
+    }
+    private val editor = By.clazz("android.widget.EditText")
     private val bubble = By.desc(Pattern.compile("Commakin: .*"))
     private fun type(text: String) { see(By.desc("message")).click(); see(By.desc("message")).text = text }
 
@@ -106,11 +112,13 @@ class AppTest {
         inst.runOnMainSync { Store.agreed = false }
         serviceOn(); field(); type("This is an test.")
         assertNull(ui.wait(Until.findObject(bubble), 4000))
+        inst.runOnMainSync { Store.agreed = true }; type("This is an tests."); see(bubble)
     }
 
     @Test fun f_romanUrduIsLeftAlone() {
         serviceOn(); field(); type("kal main ghar ja raha hoon tum kab aoge")
         assertNull(ui.wait(Until.findObject(bubble), 4000))
+        type("This is an test."); see(bubble) // Proves the silence above was a decision, not a dead service.
     }
 
     @Test fun g_selectionMenuReturnsText() {
@@ -128,7 +136,7 @@ class AppTest {
         see(By.textStartsWith("Fix all")); shot("editor")
         see(By.textStartsWith("Fix all")).click(); see(By.desc("Undo last change"))
         ui.wait(Until.gone(By.textStartsWith("Fix all")), 8000); shot("editor_fixed")
-        val text = see(By.desc("Your text")).text
+        val text = see(editor).text
         for (good in listOf("Thanks for your help", "tomorrow", "Let's meet", "I have gone", "should have fixed", "forward to hearing")) assertTrue("$good in $text", good in text)
         tap("Reword"); see(By.text("Formal")); shot("reword"); tap("Facts"); see(By.text("Reading time")); shot("facts")
         tap("Words"); shot("words")
@@ -137,7 +145,7 @@ class AppTest {
     }
 
     @Test fun i_draftsSurviveAndDeleteCanBeUndone() {
-        open(); tap("Write something new"); see(By.desc("Your text")).text = "A note to keep"
+        open(); tap("Write something new"); see(editor).text = "A note to keep"
         ui.pressHome(); Thread.sleep(800)
         assertEquals(listOf("A note to keep"), Store.drafts.map { it.text })
         open(); see(By.desc("Delete A note to keep")).click(); see(By.text("Draft deleted"))
@@ -145,7 +153,7 @@ class AppTest {
     }
 
     @Test fun j_ignoreAndMyWords() {
-        open(); tap("Write something new"); see(By.desc("Your text")).text = "We met Zubairwala. This is an test."
+        open(); tap("Write something new"); see(editor).text = "We met Zubairwala. This is an test."
         tap("Add to my words"); see(By.text("Ignore")); assertEquals(setOf("Zubairwala"), Store.words)
         tap("Ignore"); see(By.text("Looks good")); assertEquals(1, Store.dismissed.size)
     }
@@ -161,7 +169,7 @@ class AppTest {
     }
 
     @Test fun l_systemSpellChecker() {
-        ui.executeShellCommand("settings put secure selected_spell_checker $id/$id.SpellService"); ui.executeShellCommand("settings put secure spell_checker_enabled 1")
+        ui.executeShellCommand("settings put secure selected_spell_checker $id/.SpellService"); ui.executeShellCommand("settings put secure spell_checker_enabled 1")
         Thread.sleep(1500)
         val done = CountDownLatch(1); var got: Array<out SentenceSuggestionsInfo>? = null
         val listener = object : SpellCheckerSession.SpellCheckerSessionListener {

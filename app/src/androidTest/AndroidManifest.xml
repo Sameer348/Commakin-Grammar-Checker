@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application>
+    <application android:label="Messages">
         <!-- Lives in the test package, so to the app under test it is somebody else's app. -->
         <activity android:name="com.commakin.grammarchecker.spellcheck.FieldActivity" android:exported="true" android:label="Messages" android:theme="@android:style/Theme.Material.Light.NoActionBar" android:windowSoftInputMode="adjustResize|stateVisible" />
     </application>

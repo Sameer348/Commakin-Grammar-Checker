@@ -115,6 +115,10 @@ pub fn check(text: &str, dialect: i32, words: &str) -> Value {
                     fixes.push(fix);
                 }
             }
+            fixes.retain(|f| !f.split_whitespace().any(unfit));
+            if l.lint_kind == LintKind::Spelling {
+                fixes.sort_by_key(|f| unlikely(&original, f));
+            }
             json!({
                 "start": units[l.span.start], "end": units[l.span.end],
                 "kind": l.lint_kind.to_string_key(), "message": l.message, "fixes": fixes,
@@ -124,8 +128,39 @@ pub fn check(text: &str, dialect: i32, words: &str) -> Value {
     json!({ "english": english, "issues": issues })
 }
 
+/// Never offered as a correction or synonym. Typing them is the person's own business and is not flagged.
+fn unfit(word: &str) -> bool {
+    const EXTRA: &[&str] = &["cum", "cums", "cumming", "horny", "porn", "rape", "raped", "raping", "sexy", "slut", "whore", "tit", "tits", "titty", "anal", "anus", "penis", "vagina", "dildo", "nude", "nudes", "erotic"];
+    let lower = word.to_lowercase();
+    EXTRA.contains(&lower.as_str())
+        || FstDictionary::curated().get_word_metadata_str(&lower).is_some_and(|m| m.is_swear())
+}
+
+fn squeeze(word: &str) -> String {
+    let mut out: Vec<char> = word.to_lowercase().chars().collect();
+    out.dedup();
+    out.into_iter().collect()
+}
+
+fn letters(word: &str) -> Vec<char> {
+    let mut out: Vec<char> = word.to_lowercase().chars().collect();
+    out.sort_unstable();
+    out
+}
+
+/// Lower is likelier. A doubled or dropped double letter and swapped letters are by far the most common slips,
+/// then everyday words are preferred over rare ones.
+fn unlikely(typed: &str, fix: &str) -> u8 {
+    let slip = squeeze(typed) == squeeze(fix) || letters(typed) == letters(fix);
+    let common = FstDictionary::curated().get_word_metadata_str(&fix.to_lowercase()).is_some_and(|m| m.common);
+    let first = typed.chars().next().map(|c| c.to_ascii_lowercase()) == fix.chars().next().map(|c| c.to_ascii_lowercase());
+    (!slip as u8) * 4 + (!common as u8) * 2 + (!first as u8)
+}
+
 pub fn synonyms(word: &str) -> Vec<&'static str> {
-    harper_thesaurus::thesaurus().get_synonyms_freq_sorted(&word.to_lowercase()).unwrap_or_default()
+    let mut found = harper_thesaurus::thesaurus().get_synonyms_freq_sorted(&word.to_lowercase()).unwrap_or_default();
+    found.retain(|w| !unfit(w));
+    found
 }
 
 fn reply(env: &mut JNIEnv, work: impl FnOnce(&mut JNIEnv) -> Option<String>) -> jstring {
