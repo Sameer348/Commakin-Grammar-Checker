@@ -1,0 +1,23 @@
+name: engine
+on:
+  push:
+    paths: [engine/**, .github/workflows/engine.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            engine/target
+          key: engine-${{ hashFiles('engine/Cargo.*') }}
+      - run: rustup update stable --no-self-update && cargo test --release -- --nocapture --test-threads=1
+        working-directory: engine
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: lock, path: engine/Cargo.lock }
