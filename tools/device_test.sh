@@ -10,7 +10,7 @@ adb install -r "$(apk app-debug.apk)" && adb install -r "$(apk app-debug-android
 adb logcat -c
 adb shell am instrument -w $id.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
 adb pull /data/local/tmp/shots/. shots/ >/dev/null
-adb logcat -d -s AndroidRuntime:E Commakin:V TestRunner:E > shots/log.txt
+adb logcat -d -s AndroidRuntime:E Commakin:V TestRunner:I > shots/log.txt
 adb uninstall $id.test >/dev/null; adb uninstall $id >/dev/null
 fail=0
 grep -q "^OK (" shots/result.txt || fail=1

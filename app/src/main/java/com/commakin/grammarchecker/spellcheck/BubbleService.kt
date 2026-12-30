@@ -68,7 +68,11 @@ class BubbleService : AccessibilityService() {
         soon() // The person may already be in a text box when the service starts.
     }
 
-    private fun soon(ms: Long = 450) { job?.cancel(); job = scope.launch { delay(ms); refresh() } }
+    private fun soon(ms: Long = 450) { job?.cancel(); job = scope.launch {
+        delay(ms)
+        // A keyboard or box that is still opening may not be reported yet, and Android sends no event once it is.
+        for (wait in listOf(600L, 1200L, 2400L, 0L)) if (refresh() || wait == 0L) break else delay(wait)
+    } }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         // The system switch alone is not consent: the person must also have agreed inside the app.
@@ -91,15 +95,21 @@ class BubbleService : AccessibilityService() {
 
     private fun AccessibilityNodeInfo.words() = if (isShowingHintText) "" else text?.toString().orEmpty()
 
-    private suspend fun refresh() {
-        if (!Store.agreed || !Store.bubble) return hideBubble()
+    /** False when there was nothing to read, which may only mean it is too early. */
+    private suspend fun refresh(): Boolean {
+        if (!Store.agreed || !Store.bubble) { hideBubble(); return true }
         val node = readable()
         val text = node?.words().orEmpty()
-        if (node == null || text.length !in 3..MAX_LENGTH || text.none { it.isLetter() }) return hideBubble()
+        if (node == null || text.length !in 3..MAX_LENGTH || text.none { it.isLetter() }) {
+            android.util.Log.v("Commakin", "nothing: node=${node != null} len=${text.length} windows=${windows.map { it.type }} focus=${findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let { "${it.isFocused} ${it.isEditable} ${it.contentDescription}" }} source=${source?.contentDescription}")
+            hideBubble(); return false
+        }
         field = node
-        val result = checked?.takeIf { it.text == text } ?: Checker.check(text) ?: return hideBubble()
+        val result = checked?.takeIf { it.text == text } ?: Checker.check(text)
+        if (result == null) { hideBubble(); return true }
         checked = result
         if (result.english) showBubble(node, result) else hideBubble()
+        return true
     }
 
     private fun size(dp: Int) = (dp * resources.displayMetrics.density).toInt()

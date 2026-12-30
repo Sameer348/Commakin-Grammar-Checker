@@ -141,7 +141,7 @@ fun Editor(id: Long, back: () -> Unit) {
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(palette.card).padding(18.dp, 14.dp),
         ) {
             Tabs(listOf("Fix", "Reword", "Words", "Facts"), sheet) { sheet = it }
-            Column(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(max = if (WindowInsets.isImeVisible) 150.dp else 250.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(max = if (WindowInsets.isImeVisible) 200.dp else 250.dp).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
                 when (sheet) {
                     "Fix" -> {
                         val issue = picked?.takeIf { now != null && it in now.issues }

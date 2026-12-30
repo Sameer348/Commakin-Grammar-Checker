@@ -20,9 +20,16 @@ fun parseResult(text: String, json: String): Result {
     val issues = List(list.length()) { i ->
         val o = list.getJSONObject(i)
         val fixes = o.getJSONArray("fixes")
-        Issue(o.getInt("start"), o.getInt("end"), o.getString("kind"), o.getString("message"), List(fixes.length()) { fixes.getString(it) })
+        Issue(o.getInt("start"), o.getInt("end"), o.getString("kind"), plain(o.getString("message")), List(fixes.length()) { fixes.getString(it) })
     }
     return Result(text, root.getBoolean("english"), issues.filter { it.start in 0..it.end && it.end <= text.length }.sortedBy { it.start })
+}
+
+/** Some engine messages use grammar terms that most people do not know. */
+private fun plain(message: String) = when (message) {
+    "Incorrect indefinite article." -> "Use “a” before a consonant sound and “an” before a vowel sound."
+    "The form of the verb must agree in grammatical number with the pronoun." -> "The verb has to match its subject: I go, he goes, they go."
+    else -> message
 }
 
 /** Removing a word also removes the space it leaves behind, so "are is ready" does not become "are  ready". */
