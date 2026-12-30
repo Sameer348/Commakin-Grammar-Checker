@@ -53,7 +53,7 @@ FREE
 Every feature is included. No ads and no subscription.
 
 ACCESSIBILITY SERVICE
-The comma is optional and uses Android’s Accessibility Service API to read the box you are typing in, show the comma beside it, and replace text when you tap a fix. It skips passwords, numbers, email addresses and web addresses. Text is checked on your phone and is never stored, collected or shared. You can turn it off at any time and still use the editor, the selection menu and the spell checker.
+The comma is optional and uses Android’s Accessibility Service API to read the box you are typing in, show the comma beside it, and replace text when you tap a fix. It skips boxes that apps mark as passwords, numbers, email addresses or web addresses. Text is checked on your phone and is never stored, collected or shared. You can turn it off at any time and still use the editor, the selection menu and the spell checker.
 
 Commakin checks English only. Automatic checking can miss mistakes, so read important text before you send it.
 

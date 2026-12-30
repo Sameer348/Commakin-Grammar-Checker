@@ -138,6 +138,7 @@ class BubbleService : AccessibilityService() {
         val node = field ?: return
         val start = checked?.text ?: return
         val app = node.packageName?.toString() ?: return
+        job?.cancel()
         hideBubble()
         var current = start
         val o = Owner()

@@ -36,7 +36,7 @@ AAB upload karne ke baad App content mein nazar aata hai.
 
 Description:
 
-> Commakin is an offline grammar and spelling checker. It uses the AccessibilityService API to read the text in the input field the user is currently typing in, show a small button beside that field, and replace the field's text when the user taps a correction. It works with any keyboard, and no other Android API can both read and correct text in other apps' fields while the user types. It skips password, number, phone, email address and web address fields. The app shows a separate disclosure screen and the user must tap "I agree" before settings open. Text is processed on the device, is not stored, and the app has no INTERNET permission.
+> Commakin is an offline grammar and spelling checker. It uses the AccessibilityService API to read the text in the input field the user is currently typing in, show a small button beside that field, and replace the field's text when the user taps a correction. It works with any keyboard, and no other Android API can both read and correct text in other apps' fields while the user types. It skips fields marked as password, number, phone, email address or web address. The app shows a separate disclosure screen and the user must tap "I agree" before settings open. Text is processed on the device, is not stored, and the app has no INTERNET permission.
 
 ### Video (YouTube par Unlisted, 60 se 90 second)
 1. App kholein, **Before you turn it on** wali screen aaram se scroll karein

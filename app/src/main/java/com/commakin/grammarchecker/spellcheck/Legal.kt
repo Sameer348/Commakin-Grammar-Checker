@@ -2,29 +2,34 @@ package com.commakin.grammarchecker.spellcheck
 
 import android.content.Context
 
-fun licences(context: Context) = """
+fun licences(context: Context): String {
+    fun file(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
+    return """
 Commakin is built with these open source projects. Thank you to everyone who made them.
 
 # Harper
 
-The grammar and spelling engine (harper-core, harper-brill, harper-thesaurus). Copyright Automattic and contributors. Licensed under the Apache License, Version 2.0. The full licence is at apache.org/licenses/LICENSE-2.0.
+The grammar and spelling engine (harper-core, harper-brill, harper-thesaurus). Copyright Automattic and contributors. Licensed under the Apache License, Version 2.0. The full text is further down this page.
 
 # AndroidX and Jetpack Compose
 
 Copyright The Android Open Source Project. Apache License, Version 2.0.
 
-# Rust libraries
-
-jni, serde_json, regex and the libraries Harper depends on, under the MIT licence or the Apache License, Version 2.0.
-
 # Bricolage Grotesque
 
-${context.assets.open("OFL-Bricolage.txt").bufferedReader().use { it.readText() }}
+${file("OFL-Bricolage.txt")}
 
 # Atkinson Hyperlegible Next
 
-${context.assets.open("OFL-Atkinson.txt").bufferedReader().use { it.readText() }}
+${file("OFL-Atkinson.txt")}
+
+# Apache License, Version 2.0
+
+${file("Apache-2.0.txt")}
+
+${file("engine-licences.txt")}
 """.replace("\r", "")
+}
 
 const val PRIVACY = """
 Effective 30 December 2026
@@ -39,7 +44,7 @@ Nothing. Commakin does not collect, transmit, sell or share any personal data. T
 
 If you turn on “Help in every app”, Commakin uses Android’s Accessibility Service API. It is used only to read the text in the box you are typing in so it can be checked for mistakes, to know which app and box are in use so the comma appears in the right place, and to put a correction into that box when you tap one.
 
-It skips password, number, phone, email address and web address boxes. It does not read other content on your screen. The text is held in memory while it is checked, is not saved, and is not shared. The service is off until you agree inside the app and switch it on in Android settings. You can turn it off at any time in either place, or pause it for single apps.
+It skips boxes that apps mark as password, number, phone, email address or web address. It does not read other content on your screen. The text is held in memory while it is checked, is not saved, and is not shared. The service is off until you agree inside the app and switch it on in Android settings. You can turn it off at any time in either place, or pause it for single apps.
 
 # Spell checker and text selection
 

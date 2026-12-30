@@ -95,7 +95,7 @@ fun ColumnScope.BubbleSetup() {
         Bullet("Read the text in the box you are typing in, to find mistakes")
         Bullet("See which app and box are in use, to show the comma in the right place")
         Bullet("Change the text in that box, only when you tap a fix")
-        Note("It does not read passwords, phone numbers, email addresses or web addresses, or anything outside the box you are typing in.", Modifier.padding(top = 8.dp))
+        Note("It skips boxes that apps mark as passwords, numbers, phone numbers, email or web addresses, and it does not read anything outside the box you are typing in.", Modifier.padding(top = 8.dp))
         Note("The text is checked on this phone, then forgotten. It is never stored, collected or shared. Commakin has no internet permission, so it cannot send anything.", Modifier.padding(top = 8.dp))
     }
     if (on && Store.agreed) Panel(color = Sun) { Text("The comma is on. Open any app and start typing.", color = SunInk, fontWeight = Heavy) }
@@ -255,6 +255,9 @@ fun PausedApps(back: () -> Unit) = Page("Paused apps", back) {
 }
 
 @Composable
-fun LegalPage(title: String, text: String, back: () -> Unit) = Page(title, back) {
-    text.trim().split("\n\n").forEach { if (it.startsWith("# ")) Heading(it.drop(2), Modifier.padding(top = 8.dp)) else Text(it) }
+fun LegalPage(title: String, text: String, back: () -> Unit) = Column(Modifier.fillMaxSize()) {
+    Row(Modifier.padding(8.dp, 4.dp), verticalAlignment = Alignment.CenterVertically) { IconButton(R.drawable.ic_back, "Back", onClick = back); Heading(title, Modifier.padding(start = 4.dp)) }
+    LazyColumn(Modifier.fillMaxSize().padding(horizontal = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = 32.dp)) {
+        items(text.trim().split("\n\n")) { if (it.startsWith("# ")) Heading(it.drop(2), Modifier.padding(top = 8.dp)) else Text(it) }
+    }
 }

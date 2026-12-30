@@ -4,5 +4,5 @@
     <string name="check_label">Check with Commakin</string>
     <string name="english">English</string>
     <string name="service_summary">Finds writing mistakes in the box you are typing in</string>
-    <string name="service_description">Commakin reads the text in the box you are typing in, shows a small comma beside it, and replaces text only when you tap a fix.\n\nIt skips passwords, numbers, email addresses and web addresses. Text is checked on this phone and never stored or shared. The app has no internet permission.</string>
+    <string name="service_description">Commakin reads the text in the box you are typing in, shows a small comma beside it, and replaces text only when you tap a fix.\n\nIt skips boxes marked as passwords, numbers, email addresses or web addresses. Text is checked on this phone and never stored or shared. The app has no internet permission.</string>
 </resources>
