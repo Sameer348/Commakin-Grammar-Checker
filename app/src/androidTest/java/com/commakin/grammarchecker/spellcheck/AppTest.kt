@@ -58,7 +58,7 @@ class AppTest {
     }
 
     private fun shot(name: String) { Thread.sleep(500); ui.executeShellCommand("screencap -p /data/local/tmp/shots/$name.png") }
-    private fun see(s: BySelector, ms: Long = 12_000): UiObject2 { val o = ui.wait(Until.findObject(s), ms); if (o == null) { val n = System.currentTimeMillis(); shot("missing-$n"); android.util.Log.v("Commakin", ui.executeShellCommand("dumpsys accessibility").take(3500)) }; assertNotNull("Not on screen: $s", o); return o }
+    private fun see(s: BySelector, ms: Long = 25_000): UiObject2 { val o = ui.wait(Until.findObject(s), ms); if (o == null) { val n = System.currentTimeMillis(); shot("missing-$n"); android.util.Log.v("Commakin", ui.executeShellCommand("dumpsys accessibility").take(3500)) }; assertNotNull("Not on screen: $s", o); return o }
     private fun tap(text: String) = see(By.text(text)).click()
     private fun open() = app.startActivity(Intent(app, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
     private fun field(extra: String = "") { ui.executeShellCommand("am start -W -S -n $id.test/$id.FieldActivity $extra") }

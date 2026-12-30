@@ -76,7 +76,7 @@ class BubbleService : AccessibilityService() {
     private fun soon(ms: Long = 450) { job?.cancel(); job = scope.launch {
         delay(ms)
         // A keyboard or box that is still opening may not be reported yet, and Android sends no event once it is.
-        for (wait in listOf(600L, 1200L, 2400L, 0L)) if (refresh() || wait == 0L) break else delay(wait)
+        for (wait in listOf(600L, 1200L, 2400L, 4800L, 0L)) if (refresh() || wait == 0L) break else delay(wait)
     } }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
