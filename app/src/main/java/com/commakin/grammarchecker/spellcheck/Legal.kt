@@ -5,7 +5,7 @@ import android.content.Context
 fun licences(context: Context): String {
     fun file(name: String) = context.assets.open(name).bufferedReader().use { it.readText() }
     return """
-Commakin is built with these open source projects. Thank you to everyone who made them.
+Commakin is built with these open source projects. Thank you to everyone who made them. They are used unmodified, and the source code of every engine library is available at crates.io under the name and version shown.
 
 # Harper
 
