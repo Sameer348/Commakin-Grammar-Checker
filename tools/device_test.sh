@@ -8,7 +8,7 @@ adb shell settings put secure show_ime_with_hard_keyboard 1
 adb shell mkdir -p /data/local/tmp/shots
 adb install -r "$(apk app-debug.apk)" && adb install -r "$(apk app-debug-androidTest.apk)" || exit 1
 adb logcat -c
-adb shell am instrument -w $id.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
+adb shell am instrument -w -e numShards 2 -e shardIndex ${1:-0} $id.test/androidx.test.runner.AndroidJUnitRunner | tee shots/result.txt
 adb pull /data/local/tmp/shots/. shots/ >/dev/null
 adb logcat -d -s AndroidRuntime:E Commakin:V TestRunner:I > shots/log.txt
 adb uninstall $id.test >/dev/null; adb uninstall $id >/dev/null

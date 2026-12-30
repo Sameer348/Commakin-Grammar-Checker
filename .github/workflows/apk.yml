@@ -94,6 +94,7 @@ jobs:
       fail-fast: false
       matrix:
         api: [29, 35]
+        part: [0, 1]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -108,7 +109,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash tools/device_test.sh
+          script: bash tools/device_test.sh ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "shots-${{ matrix.api }}", path: shots }
+        with: { name: "shots-${{ matrix.api }}-${{ matrix.part }}", path: shots }

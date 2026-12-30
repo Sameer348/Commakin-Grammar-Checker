@@ -29,7 +29,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,7 +47,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -68,7 +67,6 @@ fun Editor(id: Long, back: () -> Unit) {
     val undo = remember { mutableStateListOf<String>() }
     val text = value.text
     val focus = remember { FocusRequester() }
-    val latest by rememberUpdatedState(text)
 
     // A blank page is for writing, so the keyboard is ready at once.
     LaunchedEffect(id) { if (value.text.isEmpty()) focus.requestFocus() }
@@ -80,13 +78,14 @@ fun Editor(id: Long, back: () -> Unit) {
         delay(400); Store.save(id, text)
     }
     // Leaving the screen or the app saves at once, without waiting for the pause above.
-    LifecycleStartEffect(id) { onStopOrDispose { Store.save(id, latest) } }
+    LifecycleResumeEffect(id) { onPauseOrDispose { Store.save(id, value.text) } }
 
     fun set(next: String, fixed: List<Issue> = emptyList(), cursor: Int = next.length) {
         undo += text; if (undo.size > 50) undo.removeAt(0)
         value = TextFieldValue(next, TextRange(cursor.coerceIn(0, next.length))); synonyms = null; Store.count(fixed)
     }
-    fun dropIssue(rule: () -> Unit) { rule(); rules++ }
+    // The card goes at once, so a quick second tap lands on the next issue and not on this one again.
+    fun drop(issue: Issue) { result = result?.let { it.copy(issues = it.issues - issue) }; picked = result?.issues?.firstOrNull(); rules++ }
 
     val now = result?.takeIf { it.text == text }
     val palette = C
@@ -147,7 +146,7 @@ fun Editor(id: Long, back: () -> Unit) {
                         val issue = picked?.takeIf { now != null && it in now.issues }
                         if (now != null && issue != null) {
                             IssueCard(text, issue, { set(applyFix(text, issue, it), listOf(issue), issue.start + it.length) },
-                                { dropIssue { Store.dismissed += issue.key(text) } }, { dropIssue { Store.words += text.substring(issue.start, issue.end) } })
+                                { Store.dismissed += issue.key(text); drop(issue) }, { Store.words += text.substring(issue.start, issue.end); drop(issue) })
                         } else if (now != null) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Mascot(R.drawable.comma_happy, 48.dp)
                             Note(if (now.english) "No mistakes found. Try Reword for a different tone." else "Commakin checks English. Other languages are left exactly as you wrote them.")

@@ -101,7 +101,6 @@ class BubbleService : AccessibilityService() {
         val node = readable()
         val text = node?.words().orEmpty()
         if (node == null || text.length !in 3..MAX_LENGTH || text.none { it.isLetter() }) {
-            android.util.Log.v("Commakin", "nothing: node=${node != null} len=${text.length} windows=${windows.map { it.type }} focus=${findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.let { "${it.isFocused} ${it.isEditable} ${it.contentDescription}" }} source=${source?.contentDescription}")
             hideBubble(); return false
         }
         field = node

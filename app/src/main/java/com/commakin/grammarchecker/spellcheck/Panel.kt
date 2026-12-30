@@ -121,6 +121,8 @@ fun CheckPanel(start: String, note: String?, doneLabel: String, onChange: (Strin
         else problem = "The text changed or this app does not allow edits. Close this and tap the bubble again."
     }
 
+    fun drop(issue: Issue) { result = result?.let { it.copy(issues = it.issues - issue) }; rules++ }
+
     val now = result?.takeIf { it.text == text }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).background(C.card).border(1.dp, C.line, RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)).padding(20.dp, 16.dp, 20.dp, 20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -137,8 +139,8 @@ fun CheckPanel(start: String, note: String?, doneLabel: String, onChange: (Strin
                 val issue = r?.issues?.firstOrNull()
                 if (issue != null) IssueCard(
                     r.text, issue, { fix -> use(applyFix(r.text, issue, fix), listOf(issue)) },
-                    { Store.dismissed += issue.key(r.text); rules++ },
-                    { Store.words += r.text.substring(issue.start, issue.end); rules++ },
+                    { Store.dismissed += issue.key(r.text); drop(issue) },
+                    { Store.words += r.text.substring(issue.start, issue.end); drop(issue) },
                 ) else Text(text, Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.raised).padding(14.dp), maxLines = 8, overflow = TextOverflow.Ellipsis)
             }
         }

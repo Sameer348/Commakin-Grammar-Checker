@@ -139,14 +139,14 @@ class AppTest {
         val text = see(editor).text
         for (good in listOf("Thanks for your help", "tomorrow", "Let's meet", "I have gone", "should have fixed", "forward to hearing")) assertTrue("$good in $text", good in text)
         tap("Reword"); see(By.text("Formal")); shot("reword"); tap("Facts"); see(By.text("Reading time")); shot("facts")
-        tap("Words"); shot("words")
+        tap("Words"); see(By.textStartsWith("Tap a word")); shot("words")
         see(By.desc("Back")).click(); see(By.textStartsWith("Hi Sara")); shot("home")
         see(By.desc("Your progress")).click(); see(By.text("What catches you most")); shot("insights")
     }
 
     @Test fun i_draftsSurviveAndDeleteCanBeUndone() {
         open(); tap("Write something new"); see(editor).text = "A note to keep"
-        ui.pressHome(); Thread.sleep(800)
+        ui.pressHome(); for (i in 1..20) if (Store.drafts.isEmpty()) Thread.sleep(250)
         assertEquals(listOf("A note to keep"), Store.drafts.map { it.text })
         open(); see(By.desc("Delete A note to keep")).click(); see(By.text("Draft deleted"))
         assertTrue(Store.drafts.isEmpty()); tap("Undo"); see(By.text("A note to keep"))
@@ -188,7 +188,8 @@ class AppTest {
     @Test fun m_darkAndLargeText() {
         inst.runOnMainSync { Store.save(1, "He go to school every day. This is an test.") }
         ui.executeShellCommand("cmd uimode night yes"); ui.executeShellCommand("settings put system font_scale 1.6"); Thread.sleep(1500)
-        open(); shot("dark_home"); see(By.textStartsWith("He go to")).click(); see(By.textStartsWith("Fix all")); shot("dark_editor_large")
+        open(); see(By.textStartsWith("He go to")); shot("dark_home"); see(By.textStartsWith("He go to")).click(); see(By.textStartsWith("Fix all")); shot("dark_editor_large")
+        ui.executeShellCommand("settings put system font_scale 1.0"); Thread.sleep(1500); see(By.textStartsWith("Fix all")); shot("dark_editor")
     }
 
     @Test fun n_whatMayBeRead() {
