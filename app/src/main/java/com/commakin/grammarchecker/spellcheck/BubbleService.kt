@@ -54,6 +54,7 @@ class BubbleService : AccessibilityService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var job: Job? = null
     private var field: AccessibilityNodeInfo? = null
+    private var source: AccessibilityNodeInfo? = null
     private var checked: Result? = null
     private var bubble: Bubble? = null
     private var panel: ComposeView? = null
@@ -76,14 +77,16 @@ class BubbleService : AccessibilityService() {
             if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.packageName != panelApp && event.packageName != packageName) closePanel()
             return
         }
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_FOCUSED || event.eventType == AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) event.source?.let { source = it }
         soon()
     }
 
     private fun readable(): AccessibilityNodeInfo? {
         if (windows.none { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }) return null
-        val node = findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return null
+        // Android may answer from a stale cache, with old text or the box that had focus before, so both are asked again.
+        val node = listOfNotNull(findFocus(AccessibilityNodeInfo.FOCUS_INPUT), source).firstOrNull { it.refresh() && it.isFocused && it.isEditable } ?: return null
         val app = node.packageName?.toString() ?: return null
-        return node.takeIf { it.isEditable && app != packageName && app !in Store.paused && mayRead(it.inputType, it.isPassword) }
+        return node.takeIf { app != packageName && app !in Store.paused && mayRead(it.inputType, it.isPassword) }
     }
 
     private fun AccessibilityNodeInfo.words() = if (isShowingHintText) "" else text?.toString().orEmpty()
@@ -159,7 +162,7 @@ class BubbleService : AccessibilityService() {
     private fun hideAll() {
         job?.cancel()
         panel?.let(wm::removeView); owner?.destroy(); panel = null; owner = null
-        hideBubble(); field = null
+        hideBubble(); field = null; source = null
     }
 
     /** Writes only if the field still holds what was checked, so nothing typed meanwhile can be lost. */

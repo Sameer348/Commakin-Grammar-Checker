@@ -13,6 +13,32 @@ pub const LOCAL_WORDS: &str = "yaar acha achha haan ji bhai baji beta jaan insha
 subhanallah jazakallah assalamualaikum salam eid ramadan ramzan iftar sehri biryani roti chai rupees lakh crore \
 kurta shalwar kameez dupatta mehndi rickshaw okay hmm haha";
 
+/// Frequent misspellings whose right answer is not the nearest word, so the engine alone ranks them badly.
+const MISSPELLINGS: &str = "definately definitely definatly definitely defiantely definitely untill until adress address \
+adresses addresses happend happened suprise surprise suprised surprised wich which brocken broken studing studying \
+recomend recommend reccomend recommend tommorrow tomorrow seperatly separately apparantly apparently \
+arguement argument beggining beginning completly completely concious conscious dissapoint disappoint \
+dissapointed disappointed grammer grammar gratefull grateful hieght height \
+occassion occasion occurence occurrence peice piece persue pursue posession possession prefferred preferred \
+publically publicly questionaire questionnaire rember remember restaraunt restaurant rythm rhythm shedule schedule \
+sincerly sincerely speach speech strenght strength succesful successful tounge tongue unfortunatly unfortunately \
+vegtable vegetable wether whether whereever wherever wonderfull wonderful";
+
+pub fn known_misspelling(typed: &str) -> Option<String> {
+    let lower = typed.to_lowercase();
+    let mut pairs = MISSPELLINGS.split_whitespace();
+    while let (Some(wrong), Some(right)) = (pairs.next(), pairs.next()) {
+        if wrong == lower {
+            let mut out = right.to_owned();
+            if typed.starts_with(char::is_uppercase) {
+                out[..1].make_ascii_uppercase();
+            }
+            return Some(out);
+        }
+    }
+    None
+}
+
 fn ing(verb: &str) -> String {
     match verb {
         "get" => "getting".into(),

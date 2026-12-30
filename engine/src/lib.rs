@@ -119,6 +119,10 @@ pub fn check(text: &str, dialect: i32, words: &str) -> Value {
             if l.lint_kind == LintKind::Spelling {
                 fixes.sort_by_key(|f| unlikely(&original, f));
             }
+            if let Some(right) = rules::known_misspelling(&original) {
+                fixes.retain(|f| *f != right);
+                fixes.insert(0, right);
+            }
             json!({
                 "start": units[l.span.start], "end": units[l.span.end],
                 "kind": l.lint_kind.to_string_key(), "message": l.message, "fixes": fixes,

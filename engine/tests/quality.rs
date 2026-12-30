@@ -159,3 +159,23 @@ fn crude_words_are_never_offered() {
         for w in ["cumming", "\"shit\"", "\"sexy\"", "horny", "fuck"] { assert!(!all.contains(w), "{all}"); }
     }
 }
+
+/// None of these are in the misspelling table, so this measures the ranking itself.
+#[test]
+fn ranking_holds_on_other_words() {
+    let pairs = [
+        ("acheive", "achieve"), ("agian", "again"), ("alwyas", "always"), ("anwser", "answer"), ("availble", "available"), ("basicly", "basically"),
+        ("bcoming", "becoming"), ("buisness", "business"), ("changable", "changeable"), ("comittee", "committee"), ("decsion", "decision"), ("discribe", "describe"),
+        ("dificult", "difficult"), ("eigth", "eighth"), ("exersise", "exercise"), ("febuary", "february"), ("genarally", "generally"), ("garantee", "guarantee"),
+        ("importent", "important"), ("langauge", "language"), ("medecine", "medicine"), ("naturaly", "naturally"), ("orginal", "original"), ("peopel", "people"),
+        ("problm", "problem"), ("quikly", "quickly"), ("reciept", "receipt"), ("similer", "similar"), ("travling", "traveling"), ("wokring", "working"),
+    ];
+    let mut wrong = vec![];
+    for (typed, right) in pairs {
+        let r = check(&format!("They said {typed} again to everyone in the room today."), 0, "");
+        let first = r["issues"].as_array().unwrap().iter().find(|i| i["start"] == 10).and_then(|i| i["fixes"][0].as_str().map(str::to_lowercase)).unwrap_or_default();
+        if first != right { wrong.push(format!("{typed}: {first}, wanted {right}")); }
+    }
+    println!("unseen words: {} of {} right. Wrong: {wrong:?}", pairs.len() - wrong.len(), pairs.len());
+    assert!(wrong.len() * 4 <= pairs.len());
+}

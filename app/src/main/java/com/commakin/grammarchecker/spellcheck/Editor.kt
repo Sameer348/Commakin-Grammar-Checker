@@ -6,6 +6,7 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -102,14 +103,18 @@ fun Editor(id: Long, back: () -> Unit) {
                 context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
             }
         }
-        BasicTextField(
+        // The scrolling sits on its own box: on the field itself, screen readers would announce a list instead of a text box.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+          val room = maxHeight
+          Box(Modifier.verticalScroll(rememberScrollState())) {
+            BasicTextField(
             value, { next ->
                 val typed = next.text != value.text
                 value = next
                 if (typed) synonyms = null
                 else now?.issues?.find { next.selection.start in it.start..it.end }?.let { picked = it; sheet = "Fix" }
             },
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(22.dp, 8.dp, 22.dp, 24.dp)
+            Modifier.fillMaxWidth().heightIn(min = room).padding(22.dp, 8.dp, 22.dp, 24.dp)
                 .focusRequester(focus)
                 .drawBehind {
                     val l = layout ?: return@drawBehind
@@ -129,7 +134,9 @@ fun Editor(id: Long, back: () -> Unit) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false),
             onTextLayout = { layout = it },
             decorationBox = { inner -> Box { if (text.isEmpty()) Text("Write or paste something. Mistakes get underlined as you go.", color = palette.muted, style = T.write); inner() } },
-        )
+            )
+          }
+        }
         if (text.isNotBlank()) Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)).background(palette.card).padding(18.dp, 14.dp),
         ) {
