@@ -9,7 +9,7 @@
 | Price | Free, no ads, no in-app purchases |
 | Tags | Writing, Productivity, Education |
 | Privacy policy | https://sameer348.github.io/Commakin-Grammar-Checker/privacy.html |
-| Version | 1.0.0 (1) |
+| Version | 1.0.1 (2) |
 
 ## Short description
 
@@ -57,6 +57,6 @@ The comma is optional and uses Android’s Accessibility Service API to read the
 
 Commakin checks English only. Automatic checking can miss mistakes, so read important text before you send it.
 
-## Release notes 1.0.0
+## Release notes 1.0.1
 
 First release: grammar and spell check in any app, rewording, synonyms, reading facts and lessons, all offline.

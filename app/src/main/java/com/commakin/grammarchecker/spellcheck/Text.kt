@@ -49,6 +49,29 @@ fun List<Issue>.sure() = filter { it.group != Group.STYLE && it.fixes.isNotEmpty
 fun fixAll(text: String, issues: List<Issue>): String =
     issues.sure().sortedByDescending { it.start }.fold(text) { t, i -> applyFix(t, i, i.fixes.first()) }
 
+/** The changed words between two versions, last first, so earlier offsets stay right while they are applied. */
+fun edits(old: String, new: String): List<Triple<Int, Int, String>> {
+    val a = Regex("\\s+|\\S+").findAll(old).map { it.value }.toList(); val b = Regex("\\s+|\\S+").findAll(new).map { it.value }.toList()
+    val head = a.zip(b).takeWhile { it.first == it.second }.size
+    val tail = a.drop(head).asReversed().zip(b.drop(head).asReversed()).takeWhile { it.first == it.second }.size
+    val x = a.subList(head, a.size - tail); val y = b.subList(head, b.size - tail)
+    val start = a.take(head).sumOf { it.length }
+    // shortcut: a rewrite of several hundred words at once goes in as one piece, upgrade to a linear diff if that matters.
+    if (x.size.toLong() * y.size > 1_000_000) return listOf(Triple(start, start + x.sumOf { it.length }, y.joinToString("")))
+    val same = Array(x.size + 1) { IntArray(y.size + 1) }
+    for (i in x.indices.reversed()) for (j in y.indices.reversed()) same[i][j] = if (x[i] == y[j]) same[i + 1][j + 1] + 1 else maxOf(same[i + 1][j], same[i][j + 1])
+    val out = mutableListOf<Triple<Int, Int, String>>()
+    var i = 0; var j = 0; var at = start
+    while (i < x.size || j < y.size) {
+        val from = at; val put = StringBuilder()
+        while (!(i < x.size && j < y.size && x[i] == y[j]) && (i < x.size || j < y.size))
+            if (j == y.size || i < x.size && same[i + 1][j] >= same[i][j + 1]) at += x[i++].length else put.append(y[j++])
+        if (at > from || put.isNotEmpty()) out += Triple(from, at, put.toString())
+        while (i < x.size && j < y.size && x[i] == y[j]) { at += x[i++].length; j++ }
+    }
+    return out.asReversed()
+}
+
 /** A dismissed issue is remembered by what was flagged and why, so it stays dismissed when text moves around it. */
 fun Issue.key(text: String) = "$kind|${text.substring(start, end)}|$message"
 

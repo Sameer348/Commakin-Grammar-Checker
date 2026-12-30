@@ -26,6 +26,17 @@ object Checker {
 
     suspend fun check(text: String) = withContext(lane) { checkNow(text) }
 
+    /** One fix can uncover another ("dont", "don't", "doesn't"), so the text is read again until nothing sure is left. */
+    suspend fun fixAll(text: String): Pair<String, List<Issue>> {
+        var t = text; val fixed = mutableListOf<Issue>()
+        repeat(3) {
+            val sure = check(t)?.issues?.sure().orEmpty()
+            if (sure.isEmpty()) return t to fixed
+            t = fixAll(t, sure); fixed += sure
+        }
+        return t to fixed
+    }
+
     suspend fun synonyms(word: String): List<String> = withContext(lane) {
         Native.synonyms(word).orEmpty().lines().filter { it.isNotBlank() && !it.equals(word, true) }.distinct().take(12).map { matchCase(word, it) }
     }

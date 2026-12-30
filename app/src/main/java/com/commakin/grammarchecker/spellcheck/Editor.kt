@@ -29,6 +29,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,6 +66,7 @@ fun Editor(id: Long, back: () -> Unit) {
     var sheet by rememberSaveable { mutableStateOf("Fix") }
     var synonyms by remember { mutableStateOf<Pair<IntRange, List<String>>?>(null) }
     var rules by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
     val undo = remember { mutableStateListOf<String>() }
     val text = value.text
     val focus = remember { FocusRequester() }
@@ -168,7 +171,7 @@ fun Editor(id: Long, back: () -> Unit) {
                 }
             }
             val sure = now?.issues?.sure().orEmpty()
-            if (sheet == "Fix" && sure.size > 1) BigButton("Fix all ${sure.size}", Modifier.fillMaxWidth().padding(top = 8.dp)) { set(fixAll(text, sure), sure) }
+            if (sheet == "Fix" && sure.size > 1) BigButton("Fix all ${sure.size}", Modifier.fillMaxWidth().padding(top = 8.dp)) { val before = text; scope.launch { val (next, fixed) = Checker.fixAll(before); if (value.text == before) set(next, fixed) } }
         }
     }
 }

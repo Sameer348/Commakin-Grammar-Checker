@@ -15,7 +15,7 @@ p{{margin:0 0 2.5mm}}table{{border-collapse:collapse;width:100%}}th,td{{text-ali
 .top{{display:flex;gap:8mm;align-items:center}}.top img{{width:26mm;border-radius:6mm}}.shots{{display:grid;grid-template-columns:repeat(4,1fr);gap:4mm}}.shots img,.feature{{width:100%;break-inside:avoid}}.new{{break-before:page}}</style>
 <div class="top"><img src="{(g/'icon_512.png').as_uri()}"><div><h1>Commakin: Grammar Checker</h1><b>com.commakin.grammarchecker.spellcheck</b></div></div>
 <h2>Store fields</h2><table>{rows}</table><h2>Short description</h2>{paras(part("Short description"))}<h2>Full description</h2>{paras(part("Full description"))}
-<h2>Release notes 1.0.0</h2>{paras(part("Release notes 1.0.0"))}
+<h2>Release notes 1.0.1</h2>{paras(part("Release notes 1.0.1"))}
 <h2 class="new">Images</h2><img class="feature" src="{(g/'feature_graphic_1024x500.png').as_uri()}"><p></p><div class="shots">{pics}</div>
 <h2 class="new">Privacy Policy</h2>{paras(text("PRIVACY"))}<h2 class="new">Terms of Service</h2>{paras(text("TERMS"))}"""
 out = root / "release/Commakin_Store_Listing.pdf"; out.parent.mkdir(exist_ok=True)

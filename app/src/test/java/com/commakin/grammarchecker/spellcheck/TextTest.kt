@@ -23,6 +23,12 @@ class TextTest {
         assertEquals("a", applyFix("a b", issue(2, 3, "Grammar", ""), ""))
         assertEquals("c", applyFix("b c", issue(0, 1, "Grammar", ""), ""))
     }
+    @Test fun editsTouchOnlyChangedWords() {
+        assertEquals(listOf(Triple(20, 23, "the"), Triple(10, 14, "doesn't")), edits("Hello she dont know teh report.", "Hello she doesn't know the report."))
+        for ((a, b) in listOf("" to "a b", "a b" to "", "a b c" to "a c", "a a a" to "a b a a", "x  y\nz" to "x y\nz!", "same" to "same"))
+            assertEquals(b, edits(a, b).fold(a) { t, (from, to, put) -> t.replaceRange(from, to, put) })
+        assertEquals(emptyList<Any>(), edits("same", "same"))
+    }
     @Test fun findsWords() {
         assertEquals(0..4, wordAt("hello you", 5)); assertEquals(0..4, wordAt("hello you", 0)); assertEquals(6..8, wordAt("hello you", 9))
         assertEquals(0..4, wordAt("don't", 3)); assertNull(wordAt("a  b", 2)); assertNull(wordAt("", 0))

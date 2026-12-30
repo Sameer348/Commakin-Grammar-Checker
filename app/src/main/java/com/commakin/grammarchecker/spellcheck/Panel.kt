@@ -31,6 +31,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -92,7 +94,7 @@ fun TextLink(text: String, onClick: () -> Unit) = Box(
 @Composable
 fun RewriteList(text: String, issues: List<Issue>, onUse: (String) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val base = remember(text, issues) { fixAll(text, issues) }
-    val options = remember(base) { Style.entries.map { it to rewrite(base, it) }.filter { it.second != base && it.second.isNotBlank() } }
+    val options = remember(base) { Style.entries.map { it to rewrite(base, it) }.filter { it.second != base.trim() && it.second.isNotBlank() }.distinctBy { it.second } }
     if (options.isEmpty()) Note("This is already short and clear, so there is nothing to reword. Longer messages give more to work with.")
     options.forEach { (style, result) ->
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(C.raised).clickable(role = Role.Button, onClickLabel = "Use this version") { onUse(result) }.padding(14.dp)) {
@@ -114,6 +116,7 @@ fun CheckPanel(start: String, note: String?, doneLabel: String, onChange: (Strin
     var rewriting by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<String?>(null) }
     var rules by remember { mutableStateOf(0) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(text, rules) { val r = Checker.check(text); failed = r == null; result = r }
 
     fun use(next: String, fixed: List<Issue>) {
@@ -146,7 +149,7 @@ fun CheckPanel(start: String, note: String?, doneLabel: String, onChange: (Strin
         }
         Row(Modifier.fillMaxWidth().padding(top = 14.dp), Arrangement.spacedBy(8.dp)) {
             val sure = now?.issues?.sure().orEmpty()
-            if (!rewriting && sure.size > 1) BigButton("Fix all ${sure.size}", Modifier.weight(1f), Look.QUIET) { use(fixAll(text, sure), sure) }
+            if (!rewriting && sure.size > 1) BigButton("Fix all ${sure.size}", Modifier.weight(1f), Look.QUIET) { val before = text; scope.launch { val (next, fixed) = Checker.fixAll(before); if (text == before) use(next, fixed) } }
             BigButton(doneLabel, Modifier.weight(1f)) { onDone(text) }
         }
         extra()

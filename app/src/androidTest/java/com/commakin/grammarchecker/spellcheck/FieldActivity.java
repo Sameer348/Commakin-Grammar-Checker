@@ -47,6 +47,17 @@ public class FieldActivity extends Activity {
             Button b = new Button(this); b.setText("Send to checker"); root.addView(b);
             b.setOnClickListener(v -> startActivityForResult(new Intent(Intent.ACTION_PROCESS_TEXT).setClassName("com.commakin.grammarchecker.spellcheck", "com.commakin.grammarchecker.spellcheck.CheckActivity").setType("text/plain").putExtra(Intent.EXTRA_PROCESS_TEXT, message.getText().toString()), 1));
         }
+        if (getIntent().getBooleanExtra("rich", false)) {
+            message.addTextChangedListener(new android.text.TextWatcher() {
+                public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+                public void onTextChanged(CharSequence s, int a, int b, int c) {}
+                public void afterTextChanged(android.text.Editable s) {
+                    android.text.style.StyleSpan[] bold = s.getSpans(0, s.length(), android.text.style.StyleSpan.class);
+                    title.setText("Bold: " + (bold.length == 0 ? "none" : s.subSequence(s.getSpanStart(bold[0]), s.getSpanEnd(bold[0]))));
+                }
+            });
+            message.setText(android.text.Html.fromHtml("Hello <b>bold friend</b>, she dont know about teh report.", 0));
+        }
         setContentView(root);
     }
 

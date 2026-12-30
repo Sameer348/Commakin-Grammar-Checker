@@ -6,8 +6,12 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.graphics.Rect
+import android.os.Build
 import android.os.Bundle
 import android.text.InputType
+import android.text.Spanned
+import android.text.style.CharacterStyle
+import android.text.style.SuggestionSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -18,6 +22,7 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import android.widget.Toast
+import androidx.annotation.RequiresApi
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
@@ -141,13 +146,14 @@ class BubbleService : AccessibilityService() {
         job?.cancel()
         hideBubble()
         var current = start
+        val warning = if (node.formatted() && !canType()) "A fix here removes bold, links and other formatting." else null
         val o = Owner()
         val view = ComposeView(this).apply {
             setViewTreeLifecycleOwner(o); setViewTreeSavedStateRegistryOwner(o)
             setOnTouchListener { _, e -> if (e.actionMasked == MotionEvent.ACTION_OUTSIDE) closePanel(); false }
             setContent {
                 CommakinTheme {
-                    CheckPanel(start, null, "Done", { next -> put(node, current, next).also { if (it) current = next } }, { closePanel() }, ::closePanel) {
+                    CheckPanel(start, warning, "Done", { next -> put(node, current, next).also { if (it) current = next } }, { closePanel() }, ::closePanel) {
                         TextLink("Pause in ${appName(app)}") {
                             Store.paused += app; closePanel()
                             Toast.makeText(this@BubbleService, "Paused. Turn it back on in Commakin, under Settings.", Toast.LENGTH_LONG).show()
@@ -178,11 +184,33 @@ class BubbleService : AccessibilityService() {
     /** Writes only if the field still holds what was checked, so nothing typed meanwhile can be lost. */
     private fun put(node: AccessibilityNodeInfo, expected: String, next: String): Boolean {
         if (!node.refresh() || node.words() != expected) return false
+        if (node.formatted() && canType()) return typeEdits(node, expected, next)
         val done = node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, next) })
-        if (done) node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
+        fun toEnd() = node.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
             putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, next.length); putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, next.length)
         })
+        // Gmail and other web based editors take the text a moment later and put the cursor back at the start.
+        if (done) { toEnd(); scope.launch { delay(250); if (node.refresh() && node.words() == next && node.textSelectionEnd == 0) toEnd() } }
         return done
+    }
+
+    /** Replacing the whole text drops bold, links and mentions. In web pages they show up as several child nodes. */
+    private fun AccessibilityNodeInfo.formatted(): Boolean {
+        val t = text as? Spanned ?: return childCount > 1
+        return childCount > 1 || t.getSpans(0, t.length, CharacterStyle::class.java).any { it !is SuggestionSpan && t.getSpanFlags(it) and Spanned.SPAN_COMPOSING == 0 }
+    }
+
+    /** From Android 13 a service may type like a keyboard, which leaves the rest of the text as it was. */
+    private fun canType() = Build.VERSION.SDK_INT >= 33 && inputMethod?.currentInputConnection != null
+
+    @RequiresApi(33)
+    private fun typeEdits(node: AccessibilityNodeInfo, old: String, next: String): Boolean {
+        val typing = inputMethod?.currentInputConnection ?: return false
+        for ((from, to, text) in edits(old, next)) { typing.setSelection(from, to); typing.commitText(text, 1, null) }
+        typing.setSelection(next.length, next.length)
+        // The other app answers later; without this wait a refused edit would look like a success.
+        repeat(20) { if (node.refresh() && node.words() == next) return true; Thread.sleep(20) }
+        return false
     }
 
     override fun onInterrupt() = hideAll()

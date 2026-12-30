@@ -90,6 +90,15 @@ class AppTest {
         assertEquals(4, Store.counts.filterKeys { it.startsWith("k:") }.values.sum())
     }
 
+    @Test fun b2_formattingIsKeptOrWarnedAbout() {
+        serviceOn(); field("--ez rich true"); see(By.desc("message")).click(); see(bubble).click(); see(By.text("Fix all 2"))
+        val warned = ui.hasObject(By.textStartsWith("A fix here removes bold"))
+        assertEquals(android.os.Build.VERSION.SDK_INT < 33, warned)
+        tap("Fix all 2"); see(By.text("Looks good"))
+        assertEquals("Hello bold friend, she doesn't know about the report.", see(By.desc("message")).text)
+        see(By.text(if (warned) "Bold: none" else "Bold: bold friend"))
+    }
+
     @Test fun c_panelNeverOverwritesNewerText() {
         serviceOn(); field(); type("This is an test.")
         see(bubble).click(); see(By.text("1 thing to look at"))
